@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include=".gitignore" />
-  </ItemGroup>
-
-  <ItemGroup>
     <None Include="wwwroot\bee.png" />
     <None Include="wwwroot\buzz.wav" />
     <None Include="wwwroot\flower.png" />
