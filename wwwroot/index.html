@@ -125,7 +125,7 @@
         const submitURL = '/api/highscores';
 
         submitButton.addEventListener('click', async () => {
-            const name = document.getElementById('name').git status --ignored --shortvalue;
+            const name = document.getElementById('name').value;
             const bundle = JSON.stringify({ name, score });
             const data = {
                 method: 'POST',
