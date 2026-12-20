@@ -1,0 +1,6 @@
+﻿.vs/
+bin/
+obj/
+highscores.db
+highscores.db-shm
+highscores.db-wal

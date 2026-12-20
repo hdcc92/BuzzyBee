@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "B": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:59800;http://localhost:59801"
+    }
+  }
+}

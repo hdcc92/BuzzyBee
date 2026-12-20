@@ -1,0 +1,415 @@
+﻿<html>
+
+<head>
+    <style>
+        canvas {
+            position: fixed;
+            width: 90vh;
+            height: 90vh;
+            left: 50px;
+            top: 50px;
+            background-color: rgb(58, 178, 244);
+        }
+
+        button {
+            background-color: yellow;
+            border: none;
+            font-family: sans-serif;
+            color: black;
+            width: 110px;
+            padding: 8px 16px;
+            margin-right: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas">
+
+        <div>
+            <button id="toggleMusic" type="button"
+                style="position: fixed; z-index: 101; top: 60px; left: calc(40px + 90vh); transform: translateX(-100%);">Toggle Music</button>
+            <button id="toggleSFX" type="button"
+                style="position: fixed; z-index: 101; top: 100px; left: calc(40px + 90vh); transform: translateX(-100%);">Toggle SFX</button>
+        </div>
+
+        <div id="newHighscore" style="
+                display: none;
+                position: fixed;
+                z-index: 101;
+                background-color: lightgray;
+                top: calc(50px + 45vh);
+                left: calc(50px + 45vh);
+                transform: translate(-50%, -50%);
+                padding: 30px;
+                text-align: center;
+                font-family: sans-serif;
+                border-radius: 10px;">
+
+            <h1 style="font-size: 30px; color: black;">New Highscore!</h1>
+            <h2 id="finalHighscore"></h2>
+            <label for="name">Enter your name:</label>
+            <input id="name" type="text" name="name" required minlength="1" maxlength="11" size="10" />
+            <button id="submitButton" type="button">Submit</button>
+        </div>
+
+        <div id="gameOver" style="
+                display: none;
+                position: fixed;
+                z-index: 101;
+                background-color: lightgray;
+                top: calc(50px + 45vh);
+                left: calc(50px + 45vh);
+                transform: translate(-50%, -50%);
+                padding: 30px;
+                text-align: center;
+                font-family: sans-serif;
+                border-radius: 10px;">
+
+            <h1 style="font-size: 20px; color: grey;">Game Over</h1>
+            <h1 id="finalLowscore"></h1>
+            <button id="playAgainButton1" type="button">Play Again</button>
+            <button id="highscoresButton" type="button">Highscores</button>
+        </div>
+
+        <div id="hiveScreen" style="display: none;">
+            <button id="playAgainButton2" type="button"
+                style="position: fixed; z-index: 101; top: calc(50px + 85vh); left: calc(50px + 45vh); transform: translate(-50%, -50%);">Play Again</button>
+        </div>
+
+    </div>
+
+    <audio id="music" loop="loop" autoplay="autoplay" src="music.mp3"></audio>
+    <audio id="beeSound" loop="loop" src="buzz.wav"></audio>
+
+    <canvas id="thegame" width="1000" height="1000"></canvas>
+
+    <script type="module">
+
+        const canvas = document.getElementById('thegame');
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = "blue";
+        ctx.fillRect(0, 0, 1000, 1000);
+
+        let lastKeyPressed = undefined;
+        let lastClickX = undefined;
+        let lastClickY = undefined;
+
+        document.addEventListener('keypress', ({ key }) => {
+            lastKeyPressed = key;
+            console.log('KEY:', lastKeyPressed);
+        });
+        canvas.addEventListener('click', ({ x, y }) => {
+            lastClickX = x;
+            lastClickY = y;
+            console.log('MOUSE:', lastClickX, lastClickY);
+        });
+
+        const music = document.getElementById('music');
+        const beeSound = document.getElementById('beeSound');
+        const toggleMusic = document.getElementById('toggleMusic');
+        const toggleSFX = document.getElementById('toggleSFX');
+        const newHighscore = document.getElementById('newHighscore');
+        const submitButton = document.getElementById('submitButton');
+        const gameOver = document.getElementById('gameOver');
+        const finalHighscore = document.getElementById('finalHighscore');
+        const finalLowscore = document.getElementById('finalLowscore');
+        const playAgainButton1 = document.getElementById('playAgainButton1');
+        const highscoresButton = document.getElementById('highscoresButton');
+        const hiveScreen = document.getElementById('hiveScreen');
+        const playAgainButton2 = document.getElementById('playAgainButton2');
+
+        //API
+        const submitURL = '/api/highscores';
+
+        submitButton.addEventListener('click', async () => {
+            const name = document.getElementById('name').git status --ignored --shortvalue;
+            const bundle = JSON.stringify({ name, score });
+            const data = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: bundle
+            };
+            await fetch(submitURL, data);
+            gameOver.style.display = 'none';
+            newHighscore.style.display = 'none';
+            highscoresScreen = true;
+            fetchScores();
+        });
+
+        let highscoresList = [];
+        const fetchScores = async () => {
+            const authURL = '/api/highscores';
+            const raw = await fetch(authURL);
+            const response = await raw.json();
+            const sorted = response.sort((user1, user2) => user2.score - user1.score).slice(0, 5);
+            highscoresList = sorted;
+        };
+
+        fetchScores();
+
+        // VARIABLES
+        let playMusic = true;
+        let playSFX = true;
+        let beeX = 200;
+        let beeY = 450;
+        let isFlying = false;
+        let hasCrashed = false;
+        let score = 0;
+        let speed = 5;
+        let beeFly = 40;
+        let gravity = 6;
+        let gameStarted = false;
+        let highscoresScreen = false;
+
+        // IMAGES
+        const imgBee = new Image();
+        imgBee.src = "bee.png";
+        const imgFlower = new Image();
+        imgFlower.src = "flower.png";
+        const imgHive = new Image();
+        imgHive.src = "Hive.png";
+
+        function reset() {
+            beeX = 200;
+            beeY = 450;
+            isFlying = false;
+            hasCrashed = false;
+            score = 0;
+            speed = 5;
+            beeFly = 40;
+            gravity = 6;
+            gameStarted = true;
+            highscoresScreen = false;
+        }
+
+        function drawBee(x, y, scale) {
+            ctx.drawImage(imgBee, x, y, 250 * scale, 180 * scale);
+        }
+
+        function drawFlower(x, y, scale) {
+            ctx.drawImage(imgFlower, x, y, 360 * scale, 360 * scale);
+        }
+
+        let ObstaclesX = [];
+        let topObstaclesHeight = [];
+        let bottomObstaclesHeight = [];
+
+        function obstaclesArray() {
+            for (let i = 1; i < 101; i++) {
+                ObstaclesX[i] = (i * 400 + 600);
+                topObstaclesHeight[i] = (Math.random() * (750 - 250) + 250);
+                bottomObstaclesHeight[i] = 1000 - topObstaclesHeight[i] - 180;
+            }
+        }
+
+        obstaclesArray();
+
+        // SET INTERVAL
+        setInterval(() => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // TITLE SCREEN
+            if (gameStarted == false) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawBee(412.5, 160, 0.7);
+                ctx.font = "100px impact";
+                ctx.fillStyle = "yellow";
+                ctx.textAlign = "center";
+                ctx.fillText("Buzzy Bee", (canvas.width / 2), (canvas.width / 2));
+                ctx.font = "30px arial";
+                ctx.fillStyle = "white";
+                ctx.fillText("[ PRESS SPACE BAR TO START ]", (canvas.width / 2), 680);
+                ctx.fillStyle = "green";
+                ctx.fillRect(100, 800, 12, 400);
+                drawFlower(70, 750, 0.2);
+                ctx.fillStyle = "green";
+                ctx.fillRect(300, 900, 12, 100);
+                drawFlower(270, 850, 0.2);
+                ctx.fillStyle = "green";
+                ctx.fillRect(500, 850, 12, 150);
+                drawFlower(470, 800, 0.2);
+                ctx.fillStyle = "green";
+                ctx.fillRect(700, 900, 12, 100);
+                drawFlower(670, 850, 0.2);
+                ctx.fillStyle = "green";
+                ctx.fillRect(900, 800, 12, 400);
+                drawFlower(870, 750, 0.2);
+
+                if (lastKeyPressed == " ") {
+                    gameStarted = true;
+                    lastKeyPressed = "";
+                }
+
+                if (playMusic) {
+                    music.play();
+                }
+                music.volume = 0.3;
+            }
+
+            // GAMEPLAY
+            if (gameStarted == true) {
+                for (let i = 1; i < 101; i++) {
+                    ctx.fillStyle = "green";
+                    ctx.fillRect(ObstaclesX[i], 0, 12, topObstaclesHeight[i]);
+                    drawFlower(ObstaclesX[i] - 30, topObstaclesHeight[i] - 65, 0.2);
+                    ctx.fillRect(ObstaclesX[i], 1000 - bottomObstaclesHeight[i], 12, bottomObstaclesHeight[i]);
+                    drawFlower(ObstaclesX[i] - 30, 1000 - bottomObstaclesHeight[i] - 7, 0.2);
+                }
+
+                drawBee(beeX, beeY, 0.2);
+
+                if (lastKeyPressed == " ") {
+                    beeY = beeY - beeFly;
+                    if (playSFX) {
+                        beeSound.play();
+                        setTimeout(function () {
+                            beeSound.pause();
+                        }, 500);
+                    }
+                } else {
+                    beeY = beeY + gravity;
+                }
+
+                for (let i = 1; i < 101; i++) {
+                    ObstaclesX[i] = ObstaclesX[i] - speed;
+                }
+
+                for (let i = 1; i < 101; i++) {
+                    if (beeX == ObstaclesX[i]) {
+                        score = i;
+                    }
+                }
+
+                ctx.font = "40px Arial";
+                ctx.fillStyle = "white";
+                ctx.fillText(`Score: ${score}`, 110, 70);
+
+                if (beeY < 0 || beeY + 36 > 1000) {
+                    hasCrashed = true;
+                    speed = 0;
+                    beeFly = 0;
+                    gravity = 0;
+                }
+
+                for (let i = 1; i < 101; i++) {
+                    if (beeX + 50 == ObstaclesX[i] && beeY <= topObstaclesHeight[i]) {
+                        hasCrashed = true;
+                        speed = 0;
+                        beeFly = 0;
+                        gravity = 0;
+                    }
+                    if (beeX + 50 == ObstaclesX[i] && beeY + 36 >= 1000 - bottomObstaclesHeight[i]) {
+                        hasCrashed = true;
+                        speed = 0;
+                        beeFly = 0;
+                        gravity = 0;
+                    }
+                    if (beeX + 50 >= ObstaclesX[i] - 30 && beeX <= ObstaclesX[i] + 42 && beeY <= topObstaclesHeight[i] - 7 && beeY + 36 >= topObstaclesHeight[i] - 79) {
+                        hasCrashed = true;
+                        speed = 0;
+                        beeFly = 0;
+                        gravity = 0;
+                    }
+                    if (beeX + 50 >= ObstaclesX[i] - 30 && beeX <= ObstaclesX[i] + 42 && beeY + 36 >= 1000 - bottomObstaclesHeight[i] + 7 && beeY <= 1000 - bottomObstaclesHeight[i] + 79) {
+                        hasCrashed = true;
+                        speed = 0;
+                        beeFly = 0;
+                        gravity = 0;
+                    }
+                }
+
+                lastKeyPressed = undefined;
+                lastClickX = undefined;
+                lastClickY = undefined;
+            }
+
+            // GAME OVER MESSAGE
+            if (hasCrashed == true && highscoresScreen == false) {
+                if (highscoresList.length < 5 || score > highscoresList[4].score) {
+                    newHighscore.style.display = 'block';
+                    finalHighscore.innerHTML = `Score: ${score}`;
+                } else {
+                    gameOver.style.display = 'block';
+                    finalLowscore.innerHTML = `Score: ${score}`;
+
+                    playAgainButton1.addEventListener('click', () => {
+                        newHighscore.style.display = 'none';
+                        gameOver.style.display = 'none';
+                        reset();
+                        obstaclesArray();
+                    });
+
+                    highscoresButton.addEventListener('click', () => {
+                        gameOver.style.display = 'none';
+                        newHighscore.style.display = 'none';
+                        highscoresScreen = true;
+                        fetchScores();
+                    });
+                }
+            }
+
+            // HIGHSCORES SCREEN
+            if (hasCrashed == true && highscoresScreen == true) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                hiveScreen.style.display = 'block';
+                ctx.font = "70px sans-serif";
+                ctx.fillStyle = "white";
+                ctx.textAlign = "center";
+                ctx.fillText("HIGHSCORES", (canvas.width / 2), 110);
+                ctx.drawImage(imgHive, 131, 170, 410 * 1.8, 402 * 1.8);
+                drawBee(50, 400, 0.2);
+
+                ctx.font = "30px sans-serif";
+                ctx.fillStyle = "green";
+                let position = ["1st", "2nd", "3rd", "4th", "5th"];
+                for (let i = 0; i < 5; i++) {
+                    ctx.fillText(position[i], 365, 380 + i * 92);
+                }
+                for (let i = 0; i < highscoresList.length; i++) {
+                    ctx.fillText(highscoresList[i].name, (canvas.width / 2), 380 + i * 92);
+                    ctx.fillText(highscoresList[i].score, 635, 380 + i * 92);
+                }
+
+                playAgainButton2.addEventListener('click', () => {
+                    highscoresScreen = false;
+                    hiveScreen.style.display = 'none';
+                    reset();
+                    obstaclesArray();
+                });
+            }
+
+        }, 20);
+
+        // TOGGLE BUTTONS
+        toggleMusic.addEventListener('click', () => {
+            if (playMusic) {
+                playMusic = false;
+                music.pause();
+                toggleMusic.style.backgroundColor = 'lightgray';
+            } else {
+                playMusic = true;
+                music.play();
+                toggleMusic.style.backgroundColor = 'yellow';
+            }
+            toggleMusic.blur();
+        });
+
+        toggleSFX.addEventListener('click', () => {
+            if (playSFX) {
+                playSFX = false;
+                toggleSFX.style.backgroundColor = 'lightgray';
+            } else {
+                playSFX = true;
+                toggleSFX.style.backgroundColor = 'yellow';
+            }
+            toggleSFX.blur();
+        });
+
+    </script>
+
+</body>
+
+</html>
